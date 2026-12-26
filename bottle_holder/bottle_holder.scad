@@ -2,7 +2,7 @@ $fn=100;
 /* RING */
 radius = 14.5;
 width = 2.5;
-height = 7;
+height = 5;
 twist = 30;
 /* TAB */
 ext = 30;
