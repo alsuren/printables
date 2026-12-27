@@ -12,7 +12,8 @@ steps     = 72;
 
 r_root  = barrel_d / 2 + clear;
 r_crest = thread_od / 2 + clear;
-outer_r = r_crest + wall;
+outer_r = r_crest + wall;      // also the hex across-flats radius
+hex_r   = outer_r / cos(30);   // hex corner radius
 height  = 2 * section_h;
 
 module helix_sweep(profile, turns) {
@@ -38,7 +39,7 @@ groove = [
 
 module half() {
     difference() {
-        cylinder(r = outer_r, h = section_h);
+        cylinder(r = hex_r, h = section_h, $fn = 6);
         translate([0, 0, -0.01]) cylinder(r = r_root, h = section_h + 0.02);
         intersection() {
             translate([0, 0, -pitch]) helix_sweep(groove, (section_h + 2 * pitch) / pitch);
