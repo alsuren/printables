@@ -29,7 +29,8 @@ HOLE_D = 3.4;
 PEG_D = 3.0;
 PEG_H = 3.5;
 MARGIN = 3;             // grid centre distance from the walls
-FIT = 0.2;              // clearance between fixtures and walls
+FIT = 0.2;              // clearance between pegged fixtures and walls
+SLOT = 0.6;             // clearance for the shelf and bath, which are dropped in
 
 // Ceiling lattice and window
 FRAME = 3;
@@ -136,24 +137,22 @@ module ceiling_print() {
 
 // Fixtures, modelled in place and pegged into the nearest grid holes
 
-// Hollow tiled shelf: top slab and skirt, with two legs ending in pegs
+// Hollow tiled shelf: top slab and skirt, open underneath. It sits against the
+// far wall and is held in place by it, so it has no pegs.
 module shelf() {
-    sx = FIT; sy = L - 52 * K; w = W - 2 * FIT; d = 52 * K - FIT; h = 55 * K;
+    sx = SLOT; sy = L - 52 * K; w = W - 2 * SLOT; d = 52 * K - SLOT; h = 55 * K;
     difference() {
         translate([sx, sy, 0]) cube([w, d, h]);
         translate([sx + WT, sy + WT, -1]) cube([w - 2 * WT, d - 2 * WT, h - CT + 1]);
     }
-    for (x = [W * 0.25, W * 0.75]) {
-        translate([snap_x(x), snap_y(L - 26 * K), 0]) cylinder(d = 4, h = h - CT + 0.01);
-        peg(x, L - 26 * K);
-    }
 }
 
-// Bath sits on the floor, no pegs
+// Bath sits on the floor with no pegs, shortened to leave a gap to the shelf
 module tub() {
-    translate([FIT, L - 122 * K, 0]) difference() {
-        cube([W - 2 * FIT, 70 * K, 55 * K]);
-        translate([5 * K, 5 * K, 10 * K]) cube([W - 2 * FIT - 10 * K, 60 * K, 50 * K]);
+    d = 70 * K - SLOT;
+    translate([SLOT, L - 122 * K, 0]) difference() {
+        cube([W - 2 * SLOT, d, 55 * K]);
+        translate([5 * K, 5 * K, 10 * K]) cube([W - 2 * SLOT - 10 * K, d - 10 * K, 50 * K]);
     }
 }
 
