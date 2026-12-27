@@ -47,7 +47,7 @@ def main(plates):
     for kind, name in (("machine", MACHINE), ("process", PROCESS), ("filament", FILAMENT)):
         j = flatten(index, kind, name)
         if kind == "process":
-            j["enable_support"] = "1"
+            j["enable_support"] = os.environ.get("SUPPORT", "1")
         files[kind] = work / f"{kind}.json"
         files[kind].write_text(json.dumps(j))
 
