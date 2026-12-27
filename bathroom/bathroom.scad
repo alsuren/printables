@@ -13,6 +13,13 @@ DOOR_X0 = 16;
 DOOR_X1 = 87;
 DOOR_H = 200;
 
+// Velux window in the sloping ceiling, measured along the slope
+WIN_W = 73;
+WIN_FROM_SLOPE_START = 26;   // slope start to bottom of window
+WIN_LEN = 110;               // bottom to top of window
+WIN_X0 = (W - WIN_W) / 2;    // 49 cm either side
+SLOPE_ANGLE = atan2(H_FULL - H_LOW, L - Y_SLOPE);
+
 wall_color = [0.75, 0.8, 0.9, 0.2];
 floor_color = [0.78, 0.74, 0.68];
 
@@ -44,11 +51,22 @@ module walls() {
     }
 }
 
+// Local frame lying on the underside of the slope, y running down the slope
+module on_slope() {
+    translate([0, Y_SLOPE, H_FULL]) rotate([-SLOPE_ANGLE, 0, 0]) children();
+}
+
 module ceiling() {
     color(wall_color)
-        extrude_x(-T, W + T)
-            polygon([[-T, H_FULL], [Y_SLOPE, H_FULL], [L + T, H_LOW],
-                     [L + T, H_LOW + CT], [Y_SLOPE, H_FULL + CT], [-T, H_FULL + CT]]);
+        difference() {
+            extrude_x(-T, W + T)
+                polygon([[-T, H_FULL], [Y_SLOPE, H_FULL], [L + T, H_LOW],
+                         [L + T, H_LOW + CT], [Y_SLOPE, H_FULL + CT], [-T, H_FULL + CT]]);
+            on_slope() translate([WIN_X0, WIN_FROM_SLOPE_START, -1])
+                cube([WIN_W, WIN_LEN, CT + 4]);
+        }
+    color([0.1, 0.45, 1, 0.8]) on_slope()
+        translate([WIN_X0, WIN_FROM_SLOPE_START, 0]) cube([WIN_W, WIN_LEN, 1]);
 }
 
 module fixtures() {
