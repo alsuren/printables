@@ -43,6 +43,11 @@ WIN_SURROUND = 2;
 
 $fn = 32;
 
+// Radiator pegs go through the right wall
+RAD_T = 7 * K;
+RAD_PEG_Y = [27, 37];
+RAD_PEG_Z = 50 * K;
+
 // Grid: columns centred in x, rows measured from the far wall
 NX = floor((W - 2 * MARGIN) / PITCH) + 1;
 X_START = (W - (NX - 1) * PITCH) / 2;
@@ -72,6 +77,9 @@ module shell() {
         translate([0, 0, 0]) cube([W, L, H_FULL + 5]);
         // doorway
         translate([DOOR_X0, -WT - 1, 0]) cube([DOOR_X1 - DOOR_X0, WT + 2, DOOR_H]);
+        // radiator peg holes through the right wall
+        for (y = RAD_PEG_Y)
+            translate([W - 1, y, RAD_PEG_Z]) rotate([0, 90, 0]) cylinder(d = HOLE_D, h = WT + 2);
         // peg holes
         for (i = [0 : NX - 1], j = [0 : NY - 1])
             translate([gx(i), gy(j), -FT - 1]) cylinder(d = HOLE_D, h = FT + 2);
@@ -116,38 +124,37 @@ module panel2d(w, l, win = undef) {
 }
 
 module ceiling_assembled() {
-    CW = W + 2 * WT;
     slope_len = (L + WT - Y_SLOPE) / cos(SLOPE_ANGLE);
-    // flat section
-    translate([-WT, -WT, H_FULL]) linear_extrude(CT) panel2d(CW, Y_SLOPE + WT);
-    // sloped section with the Velux hole
     on_slope() translate([-WT, 0, 0]) linear_extrude(CT)
-        panel2d(CW, slope_len, [WIN_X0 + WT, WIN_FROM, WIN_W, WIN_LEN]);
-    // fill the wedge on the top of the ridge
-    extrude_x(-WT, W + WT)
-        polygon([[Y_SLOPE, H_FULL], [Y_SLOPE, H_FULL + CT],
-                 [Y_SLOPE + CT * sin(SLOPE_ANGLE), H_FULL + CT * cos(SLOPE_ANGLE)]]);
+        panel2d(W + 2 * WT, slope_len, [WIN_X0 + WT, WIN_FROM, WIN_W, WIN_LEN]);
 }
 
+// Printed with the slope lying flat on the bed
 module ceiling_print() {
-    translate([0, 0, H_FULL + CT]) rotate([180, 0, 0]) ceiling_assembled();
+    rotate([SLOPE_ANGLE, 0, 0]) translate([0, -Y_SLOPE, -H_FULL]) ceiling_assembled();
 }
 
 // Fixtures, modelled in place and pegged into the nearest grid holes
 
+// Hollow tiled shelf: top slab and skirt, with two legs ending in pegs
 module shelf() {
-    translate([FIT, L - 52 * K, 0]) cube([W - 2 * FIT, 52 * K - FIT, 55 * K]);
-    peg(W * 0.25, L - 26 * K);
-    peg(W * 0.75, L - 26 * K);
+    sx = FIT; sy = L - 52 * K; w = W - 2 * FIT; d = 52 * K - FIT; h = 55 * K;
+    difference() {
+        translate([sx, sy, 0]) cube([w, d, h]);
+        translate([sx + WT, sy + WT, -1]) cube([w - 2 * WT, d - 2 * WT, h - CT + 1]);
+    }
+    for (x = [W * 0.25, W * 0.75]) {
+        translate([snap_x(x), snap_y(L - 26 * K), 0]) cylinder(d = 4, h = h - CT + 0.01);
+        peg(x, L - 26 * K);
+    }
 }
 
+// Bath sits on the floor, no pegs
 module tub() {
     translate([FIT, L - 122 * K, 0]) difference() {
         cube([W - 2 * FIT, 70 * K, 55 * K]);
         translate([5 * K, 5 * K, 10 * K]) cube([W - 2 * FIT - 10 * K, 60 * K, 50 * K]);
     }
-    peg(W * 0.25, L - 87 * K);
-    peg(W * 0.75, L - 87 * K);
 }
 
 module basin() {
@@ -168,13 +175,16 @@ module toilet() {
     peg(126 * K, 8 * K);
 }
 
+// Flat panel on the right wall, pegged through the wall holes
 module radiator() {
-    px = snap_x(W - 5);
-    py = snap_y(77 * K);
-    translate([W - 7 * K - FIT, 53 * K, 20 * K]) cube([7 * K, 48 * K, 60 * K]);
-    translate([px - 3, py - 4, 0]) cube([W - FIT - px + 3, 8, 20 * K]);
-    peg(px, py);
+    translate([W - RAD_T - FIT, 53 * K, 20 * K]) cube([RAD_T, 48 * K, 60 * K]);
+    for (y = RAD_PEG_Y)
+        translate([W - FIT - 0.01, y, RAD_PEG_Z]) rotate([0, 90, 0])
+            cylinder(d = PEG_D, h = WT + FIT + 0.01);
 }
+
+// Printed upside down: top face on the bed, pegs pointing up
+module flipped(top) { translate([0, 0, top]) rotate([180, 0, 0]) children(); }
 
 module on_bed(z = PEG_H) { translate([0, 0, z]) children(); }
 
@@ -189,8 +199,9 @@ if (part == "assembly") {
     color("dimgray") radiator();
 } else if (part == "shell") on_bed(FT) shell();
 else if (part == "ceiling") ceiling_print();
-else if (part == "shelf") on_bed() shelf();
-else if (part == "tub") on_bed() tub();
-else if (part == "basin") on_bed() basin();
+else if (part == "shelf") flipped(55 * K) shelf();
+else if (part == "tub") tub();
+else if (part == "basin") flipped(85 * K) basin();
 else if (part == "toilet") on_bed() toilet();
-else if (part == "radiator") on_bed() radiator();
+else if (part == "radiator")
+    rotate([0, -90, 0]) translate([-(W - RAD_T - FIT), 0, 0]) radiator();
