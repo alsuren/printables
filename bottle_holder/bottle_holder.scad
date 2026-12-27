@@ -2,7 +2,8 @@ $fn=100;
 /* RING */
 radius = 14.5;
 width = 2.5;
-height = 5;
+height = 7;
+chamfer = 2;
 twist = 30;
 /* TAB */
 ext = 30;
@@ -63,5 +64,7 @@ difference() {
         translate([0,0,(height+slit)/2])tab(tab_l,(height-slit)/2,ext);
     }
     cylinder(r=radius, h=height);
+    // 45 degree chamfer on the inside top edge of the ring
+    translate([0,0,height-chamfer])cylinder(r1=radius, r2=radius+chamfer+0.01, h=chamfer+0.01);
     translate([radius+tab_l/2, 0, 0])cylinder(d=tab_hole , h=height);
 }
