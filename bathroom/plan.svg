@@ -14,7 +14,9 @@
   <rect x="0" y="52" width="170" height="70" fill="#dff1f8" stroke="#222"/>
   <text x="85" y="89" text-anchor="middle" fill="#345">BATHTUB</text>
 
-  <line x1="0" y1="149" x2="170" y2="149" stroke="#888" stroke-dasharray="5 3"/>
+  <line x1="0" y1="158" x2="170" y2="158" stroke="#888" stroke-dasharray="5 3"/>
+  <line x1="170" y1="158" x2="198" y2="158" stroke="#888" stroke-width=".4"/>
+  <line x1="170" y1="270" x2="198" y2="270" stroke="#888" stroke-width=".4"/>
 
   <path d="M0 160H30Q46 160 46 187.5Q46 215 30 215H0Z" fill="#fff" stroke="#222"/>
   <text transform="translate(18 187.5) rotate(-90)" text-anchor="middle" dominant-baseline="middle" fill="#345" font-size="6">WASH BASIN</text>
@@ -24,14 +26,16 @@
   <text transform="translate(96 235) rotate(-90)" text-anchor="middle" dominant-baseline="middle" fill="#345" font-size="6">DOORWAY</text>
 
   <rect x="102" y="257" width="48" height="12" fill="#fff" stroke="#222"/>
-  <path d="M126 150C145 150 150 190 148 225C146 247 138 257 126 257C114 257 106 247 104 225C102 190 107 150 126 150Z" fill="#fff" stroke="#222"/>
-  <text x="126" y="212" text-anchor="middle" fill="#345">TOILET</text>
+  <path d="M126 203C145 203 150 222 148 237C146 250 138 257 126 257C114 257 106 250 104 237C102 222 107 203 126 203Z" fill="#fff" stroke="#222"/>
+  <text x="126" y="237" text-anchor="middle" fill="#345">TOILET</text>
 
   <rect x="165" y="169" width="4" height="48" fill="#777"/>
   <text transform="translate(160 193) rotate(-90)" text-anchor="middle" dominant-baseline="middle" fill="#345" font-size="6">RADIATOR</text>
 
   <g stroke="#444" stroke-width=".6" fill="#444" marker-start="url(#a)" marker-end="url(#a)">
-    <line x1="-12" y1="0" x2="-12" y2="270"/>
+    <line x1="-30" y1="0" x2="-30" y2="270"/>
+    <line x1="-32" y1="0" x2="0" y2="0" stroke-width=".4"/>
+    <line x1="-32" y1="270" x2="0" y2="270" stroke-width=".4"/>
     <line x1="0" y1="285" x2="170" y2="285"/>
     <line x1="180" y1="52" x2="180" y2="122"/>
     <line x1="-5" y1="160" x2="-5" y2="215"/>
@@ -39,13 +43,15 @@
     <line x1="102" y1="275" x2="150" y2="275"/>
     <line x1="176" y1="169" x2="176" y2="217"/>
     <line x1="176" y1="222" x2="176" y2="270"/>
+    <line x1="196" y1="158" x2="196" y2="270"/>
   </g>
   <g fill="#222" text-anchor="middle">
-    <text transform="translate(-16 135) rotate(-90)">270 cm</text>
+    <text transform="translate(-34 135) rotate(-90)">270 cm</text>
     <text x="85" y="294">170 cm</text>
     <text transform="translate(188 87) rotate(-90)">70 cm</text>
     <text transform="translate(-9 188) rotate(-90)" font-size="6">55 cm</text>
     <text transform="translate(-9 243) rotate(-90)" font-size="6">54 cm</text>
+    <text transform="translate(205 214) rotate(-90)">112 cm</text>
     <text x="126" y="282">48 cm</text>
     <text transform="translate(184 193) rotate(-90)" font-size="6">48 cm</text>
     <text transform="translate(184 246) rotate(-90)" font-size="6">48 cm</text>
