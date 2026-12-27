@@ -1,0 +1,196 @@
+// 1:24 dollshouse bathroom, all units in mm. Origin at the inner floor corner
+// by the door wall (x right, y toward the sloped-ceiling wall, z up).
+// Select what to export with -D 'part="shell"' etc.:
+//   assembly | interior (no ceiling) | shell | ceiling | shelf | tub | basin | toilet | radiator
+// No supports are modelled; add them in the slicer (including the door gap).
+
+part = "assembly";
+
+K = 10 / 24;            // mm per real cm
+W = 170 * K;            // inner width
+L = 270 * K;            // inner length
+H_FULL = 258 * K;       // full ceiling height
+H_LOW = 85 * K;         // height at the far wall
+Y_SLOPE = 112 * K;      // slope starts here
+SLOPE_ANGLE = atan2(H_FULL - H_LOW, L - Y_SLOPE);
+
+WT = 1.5;               // wall thickness
+FT = 2.4;               // floor thickness
+CT = 2;                 // ceiling thickness
+
+DOOR_X0 = 16 * K;
+DOOR_X1 = 87 * K;
+DOOR_H = 200 * K;
+DOOR_GAP = 0.6;         // gap round the door so the slicer can support it
+
+// Peg and hole grid
+PITCH = 6;
+HOLE_D = 3.4;
+PEG_D = 3.0;
+PEG_H = 3.5;
+MARGIN = 3;             // grid centre distance from the walls
+FIT = 0.2;              // clearance between fixtures and walls
+
+// Ceiling lattice and window
+FRAME = 3;
+BAR = 1.2;
+BAR_PITCH = 5;
+WIN_W = 73 * K;
+WIN_FROM = 26 * K;      // along the slope from where it starts
+WIN_LEN = 110 * K;
+WIN_X0 = (W - WIN_W) / 2;
+WIN_SURROUND = 2;
+
+$fn = 32;
+
+// Grid: columns centred in x, rows measured from the far wall
+NX = floor((W - 2 * MARGIN) / PITCH) + 1;
+X_START = (W - (NX - 1) * PITCH) / 2;
+NY = floor((L - 2 * MARGIN) / PITCH) + 1;
+function gx(i) = X_START + i * PITCH;
+function gy(j) = L - MARGIN - j * PITCH;
+function snap_x(x) = gx(max(0, min(NX - 1, round((x - X_START) / PITCH))));
+function snap_y(y) = gy(max(0, min(NY - 1, round((L - MARGIN - y) / PITCH))));
+
+module extrude_x(x0, x1) {
+    translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) children();
+}
+
+module peg(x, y) {
+    translate([snap_x(x), snap_y(y), -PEG_H]) cylinder(d = PEG_D, h = PEG_H + 0.01);
+}
+
+module shell() {
+    difference() {
+        union() {
+            translate([-WT, -WT, -FT]) cube([W + 2 * WT, L + 2 * WT, FT]);
+            extrude_x(-WT, W + WT)
+                polygon([[-WT, 0], [-WT, H_FULL], [Y_SLOPE, H_FULL],
+                         [L + WT, H_LOW - WT * tan(SLOPE_ANGLE)], [L + WT, 0]]);
+        }
+        // room cavity
+        translate([0, 0, 0]) cube([W, L, H_FULL + 5]);
+        // doorway
+        translate([DOOR_X0, -WT - 1, 0]) cube([DOOR_X1 - DOOR_X0, WT + 2, DOOR_H]);
+        // peg holes
+        for (i = [0 : NX - 1], j = [0 : NY - 1])
+            translate([gx(i), gy(j), -FT - 1]) cylinder(d = HOLE_D, h = FT + 2);
+    }
+    // door, printed closed inside the doorway
+    translate([DOOR_X0 + DOOR_GAP, -WT, DOOR_GAP])
+        cube([DOOR_X1 - DOOR_X0 - 2 * DOOR_GAP, WT, DOOR_H - 2 * DOOR_GAP]);
+}
+
+// Local frame on the underside of the slope, y running down the slope
+module on_slope() {
+    translate([0, Y_SLOPE, H_FULL]) rotate([-SLOPE_ANGLE, 0, 0]) children();
+}
+
+module lattice2d(w, l) {
+    intersection() {
+        square([w, l]);
+        union() for (s = [45, -45], i = [-60 : 60])
+            translate([w / 2, l / 2]) rotate(s)
+                translate([i * BAR_PITCH - BAR / 2, -400]) square([BAR, 800]);
+    }
+}
+
+// Lattice panel with a solid frame and an optional window hole (x0, y0, w, l)
+module panel2d(w, l, win = undef) {
+    difference() {
+        union() {
+            difference() {
+                square([w, l]);
+                translate([FRAME, FRAME]) square([w - 2 * FRAME, l - 2 * FRAME]);
+            }
+            translate([FRAME, FRAME]) intersection() {
+                lattice2d(w - 2 * FRAME, l - 2 * FRAME);
+                square([w - 2 * FRAME, l - 2 * FRAME]);
+            }
+            if (win != undef)
+                translate([win[0] - WIN_SURROUND, win[1] - WIN_SURROUND])
+                    square([win[2] + 2 * WIN_SURROUND, win[3] + 2 * WIN_SURROUND]);
+        }
+        if (win != undef) translate([win[0], win[1]]) square([win[2], win[3]]);
+    }
+}
+
+module ceiling_assembled() {
+    CW = W + 2 * WT;
+    slope_len = (L + WT - Y_SLOPE) / cos(SLOPE_ANGLE);
+    // flat section
+    translate([-WT, -WT, H_FULL]) linear_extrude(CT) panel2d(CW, Y_SLOPE + WT);
+    // sloped section with the Velux hole
+    on_slope() translate([-WT, 0, 0]) linear_extrude(CT)
+        panel2d(CW, slope_len, [WIN_X0 + WT, WIN_FROM, WIN_W, WIN_LEN]);
+    // fill the wedge on the top of the ridge
+    extrude_x(-WT, W + WT)
+        polygon([[Y_SLOPE, H_FULL], [Y_SLOPE, H_FULL + CT],
+                 [Y_SLOPE + CT * sin(SLOPE_ANGLE), H_FULL + CT * cos(SLOPE_ANGLE)]]);
+}
+
+module ceiling_print() {
+    translate([0, 0, H_FULL + CT]) rotate([180, 0, 0]) ceiling_assembled();
+}
+
+// Fixtures, modelled in place and pegged into the nearest grid holes
+
+module shelf() {
+    translate([FIT, L - 52 * K, 0]) cube([W - 2 * FIT, 52 * K - FIT, 55 * K]);
+    peg(W * 0.25, L - 26 * K);
+    peg(W * 0.75, L - 26 * K);
+}
+
+module tub() {
+    translate([FIT, L - 122 * K, 0]) difference() {
+        cube([W - 2 * FIT, 70 * K, 55 * K]);
+        translate([5 * K, 5 * K, 10 * K]) cube([W - 2 * FIT - 10 * K, 60 * K, 50 * K]);
+    }
+    peg(W * 0.25, L - 87 * K);
+    peg(W * 0.75, L - 87 * K);
+}
+
+module basin() {
+    px = snap_x(17 * K);
+    py = snap_y(82 * K);
+    translate([FIT, 0, 0]) hull() {
+        translate([0, 55 * K, 80 * K]) cube([30 * K, 55 * K, 5 * K]);
+        translate([30 * K, 82.5 * K, 80 * K]) cylinder(r = 16 * K, h = 5 * K);
+    }
+    translate([px, py, 0]) cylinder(d = 7, h = 80 * K);
+    peg(px, py);
+}
+
+module toilet() {
+    translate([102 * K, FIT, 0]) cube([48 * K, 12 * K, 80 * K]);
+    translate([126 * K, 39 * K, 0]) scale([1, 1.1, 1]) cylinder(r = 24 * K, h = 40 * K);
+    peg(126 * K, 39 * K);
+    peg(126 * K, 8 * K);
+}
+
+module radiator() {
+    px = snap_x(W - 5);
+    py = snap_y(77 * K);
+    translate([W - 7 * K - FIT, 53 * K, 20 * K]) cube([7 * K, 48 * K, 60 * K]);
+    translate([px - 3, py - 4, 0]) cube([W - FIT - px + 3, 8, 20 * K]);
+    peg(px, py);
+}
+
+module on_bed(z = PEG_H) { translate([0, 0, z]) children(); }
+
+if (part == "assembly") {
+    color([0.78, 0.74, 0.68]) shell();
+    color("white") { shelf(); tub(); basin(); toilet(); }
+    color("dimgray") radiator();
+    color([0.75, 0.8, 0.9, 0.5]) ceiling_assembled();
+} else if (part == "interior") {
+    color([0.78, 0.74, 0.68]) shell();
+    color("white") { shelf(); tub(); basin(); toilet(); }
+    color("dimgray") radiator();
+} else if (part == "shell") on_bed(FT) shell();
+else if (part == "ceiling") ceiling_print();
+else if (part == "shelf") on_bed() shelf();
+else if (part == "tub") on_bed() tub();
+else if (part == "basin") on_bed() basin();
+else if (part == "toilet") on_bed() toilet();
+else if (part == "radiator") on_bed() radiator();
