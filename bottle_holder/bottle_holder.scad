@@ -10,7 +10,9 @@ ext = 30;
 tab_l = 13.5;
 tab_w = 13.5;
 slit = 0.7;
-tab_hole = 8;
+slot_w = 3.5;
+slot_l = 8;
+slot_out = 2; // shift away from the ring
 
 /* CALCULATIONS */
 sector_angle = asin((tab_w)/radius/2);
@@ -66,5 +68,6 @@ difference() {
     cylinder(r=radius, h=height);
     // 45 degree chamfer on the inside top edge of the ring
     translate([0,0,height-chamfer])cylinder(r1=radius, r2=radius+chamfer+0.01, h=chamfer+0.01);
-    translate([radius+tab_l/2, 0, 0])cylinder(d=tab_hole , h=height);
+    // slot with rounded ends, long axis along the tab (x)
+    translate([radius+tab_l/2+slot_out, 0, 0])hull() for (s=[-1,1]) translate([s*(slot_l-slot_w)/2, 0, 0]) cylinder(d=slot_w, h=height);
 }
